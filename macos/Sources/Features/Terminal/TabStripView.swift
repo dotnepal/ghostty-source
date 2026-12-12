@@ -154,7 +154,7 @@ private final class TabStripTabView: NSView {
 
         shortcutLabel.stringValue = item.shortcut ?? ""
         shortcutLabel.isHidden = item.shortcut == nil
-        shortcutLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize - 2)
+        shortcutLabel.font = .systemFont(ofSize: titleFont.pointSize)
         shortcutLabel.translatesAutoresizingMaskIntoConstraints = false
         shortcutLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         addSubview(shortcutLabel)

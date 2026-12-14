@@ -7,6 +7,7 @@ import AppKit
 /// (like the native tab bar), so a neighbour anchored to its top anchor reflows.
 final class TabStripView: NSView {
     static let defaultHeight: CGFloat = 28
+    static let defaultActiveIcon = "circle.fill"
 
     /// Width of the trailing "+" button.
     private static let newTabButtonWidth: CGFloat = 32
@@ -26,13 +27,25 @@ final class TabStripView: NSView {
     private lazy var heightConstraint = heightAnchor.constraint(equalToConstant: 0)
 
     private let titleFont: NSFont
+    private let activeIconName: String
     private var stripHeight: CGFloat
 
     init(
         titleFont: NSFont = .systemFont(ofSize: NSFont.smallSystemFontSize),
+        activeIcon: String = TabStripView.defaultActiveIcon,
         height: CGFloat = TabStripView.defaultHeight
     ) {
         self.titleFont = titleFont
+        self.activeIconName = activeIcon
+        if !activeIcon.isEmpty,
+           NSImage(systemSymbolName: activeIcon, accessibilityDescription: nil) == nil {
+            Ghostty.logger.warning("""
+                macos-tab-active-icon = \"\(activeIcon, privacy: .public)\" was not applied: \
+                it is not a known SF Symbols name, so no active tab icon is shown. \
+                Use a name from the SF Symbols app, for example `macos-tab-active-icon = circle.fill`, \
+                or leave the value empty to hide the icon.
+                """)
+        }
         self.stripHeight = height
         super.init(frame: .zero)
         setup()
@@ -94,7 +107,7 @@ final class TabStripView: NSView {
         guard items.count >= 2 else { return }
 
         for item in items {
-            let tab = TabStripTabView(item: item, titleFont: titleFont)
+            let tab = TabStripTabView(item: item, titleFont: titleFont, activeIconName: activeIconName)
             tab.onClick = { [weak self] window in
                 self?.onSelect?(window)
             }
@@ -136,8 +149,16 @@ private final class TabStripTabView: NSView {
     private let item: TabStripItem
     private let titleLabel = NSTextField(labelWithString: "")
     private let shortcutLabel = NSTextField(labelWithString: "")
+    private let activeIcon = NSImageView()
 
-    init(item: TabStripItem, titleFont: NSFont) {
+    /// Space between a tab's leading/trailing edge and its icon or shortcut hint.
+    private static let edgeInset: CGFloat = 8
+    /// Space between the active icon and the title.
+    private static let iconTitleGap: CGFloat = 4
+    /// Space between the title and the shortcut hint.
+    private static let shortcutTitleGap: CGFloat = 4
+
+    init(item: TabStripItem, titleFont: NSFont, activeIconName: String) {
         self.item = item
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -159,24 +180,41 @@ private final class TabStripTabView: NSView {
         shortcutLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         addSubview(shortcutLabel)
 
+        // The active tab shows an SF Symbol at the leading edge, sized like the
+        // title. An unknown symbol name yields no image, so no icon is shown.
+        let symbol = NSImage.SymbolConfiguration(pointSize: titleFont.pointSize, weight: .regular, scale: .small)
+        let iconImage = NSImage(systemSymbolName: activeIconName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(symbol)
+        activeIcon.image = iconImage
+        let hasIcon = item.isActive && iconImage != nil
+        activeIcon.isHidden = !hasIcon
+        activeIcon.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(activeIcon)
+
         // The title is centered in the button; the shortcut hint sits at the
-        // trailing edge and the title never runs underneath it.
+        // trailing edge and the title never runs underneath it or the icon.
         let centered = titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor)
         centered.priority = .defaultHigh
         NSLayoutConstraint.activate([
+            activeIcon.centerYAnchor.constraint(equalTo: centerYAnchor),
+            activeIcon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.edgeInset),
+
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
             centered,
-            titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
+            titleLabel.leadingAnchor.constraint(
+                greaterThanOrEqualTo: hasIcon ? activeIcon.trailingAnchor : leadingAnchor,
+                constant: hasIcon ? Self.iconTitleGap : Self.edgeInset),
             titleLabel.trailingAnchor.constraint(
                 lessThanOrEqualTo: item.shortcut == nil ? trailingAnchor : shortcutLabel.leadingAnchor,
-                constant: item.shortcut == nil ? -8 : -4),
+                constant: item.shortcut == nil ? -Self.edgeInset : -Self.shortcutTitleGap),
 
             shortcutLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            shortcutLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            shortcutLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.edgeInset),
         ])
 
         setAccessibilityRole(.button)
         setAccessibilityLabel(item.title)
+        if item.isActive { setAccessibilityValue("selected") }
         applyColors()
     }
 
@@ -222,6 +260,7 @@ private final class TabStripTabView: NSView {
         }
 
         titleLabel.textColor = foreground
+        activeIcon.contentTintColor = foreground
         shortcutLabel.textColor = shortcutForeground.withAlphaComponent(0.7)
 
         // Dynamic system colors resolve against the current appearance.

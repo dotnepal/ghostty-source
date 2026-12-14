@@ -388,6 +388,18 @@ extension Ghostty {
             return String(cString: ptr)
         }
 
+        /// The SF Symbols name for the active tab icon. Keep the default in sync
+        /// with the `macos-tab-active-icon` doc comment in `src/config/Config.zig`.
+        var macosTabActiveIcon: String {
+            let defaultValue = "circle.fill"
+            guard let config = self.config else { return defaultValue }
+            var v: UnsafePointer<Int8>?
+            let key = "macos-tab-active-icon"
+            guard ghostty_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))) else { return defaultValue }
+            guard let ptr = v else { return defaultValue }
+            return String(cString: ptr)
+        }
+
         /// The font for the bottom tab strip titles, from the family and size configs.
         var macosTabTitleFont: NSFont {
             let size = macosTabTitleFontSize

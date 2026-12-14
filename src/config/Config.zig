@@ -3498,6 +3498,20 @@ keybind: Keybinds = .{},
 /// Available since: 1.4.0
 @"macos-tab-title-font-family": ?[:0]const u8 = null,
 
+/// The SF Symbols name of the icon shown on the active tab in the bottom tab
+/// strip, for example `circle.fill`. The name must come from Apple's SF
+/// Symbols set (browse it with the SF Symbols app). It is sized from
+/// `macos-tab-title-font-size` and tinted with the tab foreground color.
+///
+/// If the name isn't a known symbol, no icon is shown and a warning is
+/// logged. An empty value also hides the icon.
+///
+/// This only applies when `macos-tabs-location = bottom`. Changing this
+/// option at runtime only applies to new windows.
+///
+/// This setting is only supported on macOS.
+@"macos-tab-active-icon": [:0]const u8 = "circle.fill",
+
 /// The height, in points, of the bottom tab strip. The default is 28.
 ///
 /// Values are clamped to the range 16 to 128. If the height is smaller than

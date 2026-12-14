@@ -1141,6 +1141,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         let container = TerminalViewContainer(
             showsTabStrip: config.macosTabsLocation == .bottom,
             tabTitleFont: config.macosTabTitleFont,
+            tabActiveIcon: config.macosTabActiveIcon,
             tabHeight: config.macosTabHeight
         ) {
             TerminalView(ghostty: ghostty, viewModel: self, delegate: self)
